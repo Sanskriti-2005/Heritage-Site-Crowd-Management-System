@@ -85,6 +85,7 @@ model User {
   entryLogs             EntryLog[]
   notifications         Notification[]
   reviews               Review[]
+  feedbacks             Feedback[]
   crowdUpdatesSubmitted CrowdUpdate[]    @relation("CrowdUpdateSubmitter")
   crowdUpdatesReviewed  CrowdUpdate[]    @relation("CrowdUpdateReviewer")
   crowdStatesUpdated    SiteCrowdState[] @relation("CrowdStateUpdater")
@@ -351,4 +352,21 @@ model CrowdUpdate {
 
   @@index([siteId, status])
   @@index([submittedById])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  category  String
+  rating    Int
+  subject   String?
+  message   String   @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([category])
 }

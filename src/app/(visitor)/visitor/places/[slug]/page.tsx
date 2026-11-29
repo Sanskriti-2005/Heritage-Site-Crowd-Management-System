@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { allDestinations } from "@/data/all-destinations";
 import {
   ArrowLeft,
   ArrowRight,
@@ -74,16 +75,6 @@ const crowdStyles: Record<string, string> = {
   CRITICAL: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
 };
 
-// Temporary hero image fallbacks.
-// Database images will take priority whenever available.
-const siteHeroImages: Record<string, string> = {
-  "red-fort":
-    "https://images.unsplash.com/photo-1598434192043-71111c1b3f41?w=1600",
-  "india-gate":
-    "https://images.unsplash.com/photo-1587474260584-136574528ed5?w=1600",
-  "qutub-minar":
-    "https://images.unsplash.com/photo-1565018054866-968e244671af?w=1600",
-};
 
 const days = [
   "Sunday",
@@ -94,6 +85,13 @@ const days = [
   "Friday",
   "Saturday",
 ];
+function createSlug(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString("en-IN", {
@@ -182,10 +180,11 @@ export default function HeritagePlaceDetailsPage() {
 
   const { site, crowd, history, predictions } = data;
 
-  const heroImage =
-    site.coverImage ||
-    site.images[0] ||
-    siteHeroImages[site.slug];
+  const destination = allDestinations.find(
+    (place) => createSlug(place.name) === site.slug
+  );
+
+  const heroImage = destination?.image || null;
 
   return (
     <div className="space-y-8 pb-10">

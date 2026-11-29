@@ -12,8 +12,9 @@ import {
   QrCode,
   Heart,
   Settings,
-  Menu,
+  MessageSquare,
   LogOut,
+  Menu,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -23,6 +24,7 @@ const menuItems = [
   { name: "My Bookings", icon: Ticket, href: "/visitor/bookings" },
   { name: "My Tickets", icon: QrCode, href: "/visitor/tickets" },
   { name: "Saved Places", icon: Heart, href: "/visitor/saved" },
+  { name: "Feedback & Suggestions", icon: MessageSquare, href: "/visitor/feedback" },
   { name: "Settings", icon: Settings, href: "/visitor/settings" },
 ];
 

@@ -5,6 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { allDestinations } from "@/data/all-destinations";
 
 import {
   LayoutDashboard,
@@ -23,75 +24,45 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  MessageSquare,
 } from "lucide-react";
 
-
-
 const destinations = [
-  {
-    name: "Red Fort",
-    location: "Delhi, India",
-    category: "Historical Fort",
-    image:
-      "https://images.unsplash.com/photo-1598434192043-71111c1b3f41?w=800",
-  },
-  {
-    name: "Mysore Palace",
-    location: "Mysore, Karnataka",
-    category: "Royal Palace",
-    image:
-      "https://images.unsplash.com/photo-1600112356915-089abb8fc71a?w=800",
-  },
-  {
-    name: "Ajanta Caves",
-    location: "Aurangabad, Maharashtra",
-    category: "Ancient Caves",
-    image:
-      "https://images.unsplash.com/photo-1606293926075-69a00dbfde81?w=800",
-  },
-  {
-    name: "Hawa Mahal",
-    location: "Jaipur, Rajasthan",
-    category: "Historical Palace",
-    image:
-      "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?w=800",
-  },
-  {
-    name: "Qutub Minar",
-    location: "Delhi, India",
-    category: "Historical Monument",
-    image:
-      "https://images.unsplash.com/photo-1587474260584-136574528ed5?w=800",
-  },
-  {
-    name: "Konark Sun Temple",
-    location: "Puri, Odisha",
-    category: "Ancient Temple",
-    image:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/KONARK%20Sun%20Temple.jpg",
-  },
-];
+  "Red Fort",
+  "Mysore Palace",
+  "Ajanta Caves",
+  "Hawa Mahal",
+  "Qutub Minar",
+  "Konark Sun Temple",
+].map((name) => {
+  const place = allDestinations.find(
+    (destination) => destination.name === name
+  );
 
+  return {
+    name,
+    location: place?.location ?? "",
+    category: place?.category ?? "",
+    image: place?.image ?? "",
+  };
+});
+  
 const popularPlaces = [
-  {
-    name: "Taj Mahal",
-    location: "Agra, Uttar Pradesh",
-    image:
-      "https://images.unsplash.com/photo-1564507592333-c60657eea523?w=1000",
-  },
-  {
-    name: "Hawa Mahal",
-    location: "Jaipur, Rajasthan",
-    image:
-      "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?w=1000",
-  },
-  {
-    name: "India Gate",
-    location: "New Delhi, India",
-    image:
-      "https://images.unsplash.com/photo-1587474260584-136574528ed5?w=1000",
-  },
-];
+  "Taj Mahal",
+  "Hawa Mahal",
+  "India Gate",
+].map((name) => {
+  const place = allDestinations.find(
+    (destination) => destination.name === name
+  );
+
+  return {
+    name,
+    location: place?.location ?? "",
+    image: place?.image ?? "",
+  };
+});
+
 function createSlug(name: string) {
   return name
     .toLowerCase()
@@ -107,7 +78,7 @@ export default function VisitorDashboardPage() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [isCarouselPaused, setIsCarouselPaused] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("All Places");
+  const [selectedCategory, setSelectedCategory] = useState("Most Visited Places");
 
   useEffect(() => {
     if (isCarouselPaused) return;
@@ -139,7 +110,7 @@ export default function VisitorDashboardPage() {
       .includes(search.toLowerCase());
 
     const matchesCategory =
-      selectedCategory === "All Places" ||
+      selectedCategory === "Most Visited Places" ||
       (selectedCategory === "Forts" && place.category.includes("Fort")) ||
       (selectedCategory === "Palaces" && place.category.includes("Palace")) ||
       (selectedCategory === "Temples" && place.category.includes("Temple")) ||
@@ -161,6 +132,7 @@ export default function VisitorDashboardPage() {
     { name: "My Bookings", icon: Ticket, href: "/visitor/bookings" },
     { name: "My Tickets", icon: QrCode, href: "/visitor/tickets" },
     { name: "Saved Places", icon: Heart, href: "/visitor/saved" },
+    { name: "Feedback & Suggestions", icon: MessageSquare, href: "/visitor/feedback" },
     { name: "Settings", icon: Settings, href: "/visitor/settings" },
   ];
 
@@ -328,7 +300,7 @@ export default function VisitorDashboardPage() {
             </div>
 
             <div className="mb-6 flex flex-wrap gap-2">
-              {["All Places", "Forts", "Palaces", "Temples", "Monuments"].map(
+              {["Most Visited Places", "Forts", "Palaces", "Temples", "Monuments"].map(
                 (category) => (
                   <button
                     key={category}
