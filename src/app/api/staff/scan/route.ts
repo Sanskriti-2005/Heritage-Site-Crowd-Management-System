@@ -55,7 +55,10 @@ export async function POST(request: Request) {
       !["ENTRY", "EXIT"].includes(body.type)
     ) {
       return NextResponse.json(
-        { error: "A valid QR code and scan type (ENTRY or EXIT) are required." },
+        {
+          error:
+            "A valid QR code and scan type (ENTRY or EXIT) are required.",
+        },
         { status: 400 }
       );
     }
@@ -301,6 +304,8 @@ export async function POST(request: Request) {
       },
       {
         isolationLevel: "Serializable",
+        maxWait: 10000,
+        timeout: 20000,
       }
     );
 
@@ -410,4 +415,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
