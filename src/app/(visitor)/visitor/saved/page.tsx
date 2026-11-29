@@ -150,7 +150,7 @@ export default function SavedPlacesPage() {
                 (item) => item.name === place.name
               );
 
-              const imageUrl = place.coverImage || destination?.image;
+              const imageUrl = destination?.image || place.coverImage;
 
               return (
                 <article

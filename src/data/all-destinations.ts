@@ -126,8 +126,9 @@ export const allDestinations: HeritageDestination[] = [
     state: "Uttar Pradesh",
     category: "Monuments",
     description: "An iconic white marble mausoleum and one of India's most celebrated architectural landmarks.",
-    image: "https://tse2.mm.bing.net/th/id/OIP.DDaLxoNtY2PaFnJuGQpp9QHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
+    image: "https://images.pexels.com/photos/28749617/pexels-photo-28749617/free-photo-of-majestic-view-of-the-taj-mahal-in-agra-india.jpeg?auto=compress&cs=tinysrgb&w=1600",
   },
+
   {
     id: 14,
     name: "Fatehpur Sikri",
@@ -137,6 +138,7 @@ export const allDestinations: HeritageDestination[] = [
     description: "A historic Mughal city known for its grand gateways, courtyards and red sandstone architecture.",
     image: "https://us.images.westend61.de/0001274366pw/aerial-view-of-fatehpur-sikri-old-town-india-AAEF04929.jpg",
   },
+  
   {
     id: 15,
     name: "Humayun's Tomb",
