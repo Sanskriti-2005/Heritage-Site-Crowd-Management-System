@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -191,8 +190,13 @@ export async function GET() {
         city: site.city,
         maxCapacity: site.maxCapacity,
       },
-      crowdState:
-        state && state.currentOccupancy !== null
+      crowdState: !state
+        ? {
+            qrOccupancy: 0,
+            manualOccupancy: 0,
+            currentOccupancy: 0,
+          }
+        : state.currentOccupancy !== null
           ? {
               qrOccupancy: state.qrOccupancy,
               manualOccupancy: state.manualOccupancy,
@@ -277,16 +281,27 @@ export async function POST(request: Request) {
           throw new Error("SITE_UNAVAILABLE");
         }
 
-        const crowdState = await tx.siteCrowdState.findUnique({
+        let crowdState = await tx.siteCrowdState.findUnique({
           where: {
             siteId: site.id,
           },
         });
 
-        if (
-          !crowdState ||
-          crowdState.currentOccupancy === null
-        ) {
+        if (!crowdState) {
+          crowdState = await tx.siteCrowdState.create({
+            data: {
+              siteId: site.id,
+              qrOccupancy: 0,
+              manualOccupancy: 0,
+              currentOccupancy: 0,
+              lastUpdatedAt: new Date(),
+              source: CrowdSource.STAFF_MANUAL,
+              updatedById: staff.id,
+            },
+          });
+        }
+
+        if (crowdState.currentOccupancy === null) {
           throw new Error("OCCUPANCY_NOT_INITIALIZED");
         }
 
@@ -414,3 +429,5 @@ export async function POST(request: Request) {
     return errorResponse(error);
   }
 }
+
+
