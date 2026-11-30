@@ -84,7 +84,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    // Handle malformed JSON and invalid JSON body types.
+    const body = await request.json().catch(() => null);
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid request body. Please provide valid JSON." },
+        { status: 400 }
+      );
+    }
+
     const reportedOccupancy = body.reportedOccupancy;
     const reason =
       typeof body.reason === "string" ? body.reason.trim() : "";
@@ -190,3 +199,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

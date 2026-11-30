@@ -64,6 +64,7 @@ export async function POST(request: Request) {
     }
 
     const qrCode = body.qrCode.trim();
+
     const scanType =
       body.type === "ENTRY" ? EntryType.ENTRY : EntryType.EXIT;
 
@@ -178,6 +179,7 @@ export async function POST(request: Request) {
           }
         }
 
+        // Read the site's separate QR and manual occupancy counters.
         const crowdState = await tx.siteCrowdState.findUnique({
           where: { siteId: site.id },
         });
@@ -189,15 +191,24 @@ export async function POST(request: Request) {
           throw new Error("OCCUPANCY_NOT_INITIALIZED");
         }
 
-        const currentOccupancy = crowdState.currentOccupancy;
+        const currentQrOccupancy = crowdState.qrOccupancy;
+        const currentManualOccupancy = crowdState.manualOccupancy;
 
+        // Official occupancy is always the sum of both counters.
+        const currentOccupancy =
+          currentQrOccupancy + currentManualOccupancy;
+
+        // Verify that the database counters are consistent.
         if (
-          currentOccupancy < 0 ||
+          currentQrOccupancy < 0 ||
+          currentManualOccupancy < 0 ||
+          currentOccupancy !== crowdState.currentOccupancy ||
           currentOccupancy > site.maxCapacity
         ) {
           throw new Error("INVALID_OCCUPANCY_STATE");
         }
 
+        // Check site capacity using combined occupancy.
         if (
           scanType === EntryType.ENTRY &&
           currentOccupancy >= site.maxCapacity
@@ -205,17 +216,23 @@ export async function POST(request: Request) {
           throw new Error("SITE_CAPACITY_REACHED");
         }
 
+        // A QR EXIT must decrease QR occupancy, not manual occupancy.
         if (
           scanType === EntryType.EXIT &&
-          currentOccupancy <= 0
+          currentQrOccupancy <= 0
         ) {
           throw new Error("OCCUPANCY_ZERO");
         }
 
-        const newOccupancy =
+        // Calculate the new QR counter.
+        const newQrOccupancy =
           scanType === EntryType.ENTRY
-            ? currentOccupancy + 1
-            : currentOccupancy - 1;
+            ? currentQrOccupancy + 1
+            : currentQrOccupancy - 1;
+
+        // Manual occupancy remains unchanged during QR scans.
+        const newOccupancy =
+          newQrOccupancy + currentManualOccupancy;
 
         const now = new Date();
 
@@ -246,9 +263,12 @@ export async function POST(request: Request) {
         const stateUpdate = await tx.siteCrowdState.updateMany({
           where: {
             siteId: site.id,
-            currentOccupancy,
+            qrOccupancy: currentQrOccupancy,
+            manualOccupancy: currentManualOccupancy,
+            currentOccupancy: crowdState.currentOccupancy,
           },
           data: {
+            qrOccupancy: newQrOccupancy,
             currentOccupancy: newOccupancy,
             lastUpdatedAt: now,
             source: CrowdSource.QR_SCAN,
@@ -260,11 +280,13 @@ export async function POST(request: Request) {
           throw new Error("OCCUPANCY_CONFLICT");
         }
 
+        // Calculate crowd level from combined occupancy.
         const occupancyPercent =
           (newOccupancy / site.maxCapacity) * 100;
 
         const level = getCrowdLevel(occupancyPercent);
 
+        // Record the successful QR scan.
         await tx.entryLog.create({
           data: {
             ticketId: ticket.id,
@@ -275,6 +297,7 @@ export async function POST(request: Request) {
           },
         });
 
+        // Save a snapshot using combined occupancy.
         await tx.crowdSnapshot.create({
           data: {
             siteId: site.id,
@@ -296,6 +319,8 @@ export async function POST(request: Request) {
           visitor: ticket.holderName || "Visitor",
           site: site.name,
           occupancy: newOccupancy,
+          qrOccupancy: newQrOccupancy,
+          manualOccupancy: currentManualOccupancy,
           capacity: site.maxCapacity,
           occupancyPercent: Number(occupancyPercent.toFixed(2)),
           crowdLevel: level,
@@ -375,7 +400,7 @@ export async function POST(request: Request) {
         status: 409,
       },
       OCCUPANCY_ZERO: {
-        message: "Cannot record an exit when occupancy is zero.",
+        message: "Cannot record an exit when QR occupancy is zero.",
         status: 409,
       },
       SCAN_CONFLICT: {

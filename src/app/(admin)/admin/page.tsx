@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -38,6 +39,7 @@ export default function AdminDashboardPage() {
 
   async function fetchStats() {
     try {
+      setLoading(true);
       setError("");
 
       const response = await fetch("/api/admin/overview");
@@ -46,7 +48,7 @@ export default function AdminDashboardPage() {
         throw new Error("Unable to load dashboard statistics.");
       }
 
-      const data = await response.json();
+      const data: DashboardStats = await response.json();
       setStats(data);
     } catch (err) {
       setError(
@@ -58,7 +60,7 @@ export default function AdminDashboardPage() {
   }
 
   useEffect(() => {
-    fetchStats();
+    void fetchStats();
   }, []);
 
   const cards = [
@@ -100,7 +102,7 @@ export default function AdminDashboardPage() {
         stats.currentCrowd === null
           ? "Unavailable"
           : stats.currentCrowd.toLocaleString("en-IN"),
-      description: "Reliable occupancy data not initialized",
+      description: "Visitors currently inside active heritage sites",
       icon: Activity,
       color: "text-orange-500",
       bg: "bg-orange-500/10",
@@ -111,7 +113,7 @@ export default function AdminDashboardPage() {
         stats.revenue === null
           ? "Unavailable"
           : `₹${stats.revenue.toLocaleString("en-IN")}`,
-      description: "Verified payment data not available",
+      description: "Total successfully paid transactions",
       icon: IndianRupee,
       color: "text-emerald-500",
       bg: "bg-emerald-500/10",
@@ -120,6 +122,8 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
+
+      {/* Welcome Banner */}
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#211426] to-[#49304f] p-7 text-white sm:p-10">
         <div className="relative z-10 max-w-2xl">
           <p className="mb-3 text-sm font-medium uppercase tracking-widest text-amber-300">
@@ -142,6 +146,7 @@ export default function AdminDashboardPage() {
         />
       </section>
 
+      {/* System Overview */}
       <section>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -210,6 +215,7 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
+      {/* System Information */}
       <section className="rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-bold">System Information</h2>
 
@@ -218,6 +224,7 @@ export default function AdminDashboardPage() {
             <p className="text-sm text-muted-foreground">
               Database Connection
             </p>
+
             <p className="mt-2 font-semibold text-green-600">
               Connected
             </p>
@@ -227,12 +234,20 @@ export default function AdminDashboardPage() {
             <p className="text-sm text-muted-foreground">
               Crowd Monitoring
             </p>
-            <p className="mt-2 font-semibold text-amber-600">
-              Awaiting initialization
-            </p>
+
+            {stats.currentCrowd !== null ? (
+              <p className="mt-2 font-semibold text-green-600">
+                Active
+              </p>
+            ) : (
+              <p className="mt-2 font-semibold text-amber-600">
+                Awaiting initialization
+              </p>
+            )}
           </div>
         </div>
       </section>
+
     </div>
   );
 }
