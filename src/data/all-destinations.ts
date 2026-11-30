@@ -138,7 +138,7 @@ export const allDestinations: HeritageDestination[] = [
     description: "A historic Mughal city known for its grand gateways, courtyards and red sandstone architecture.",
     image: "https://us.images.westend61.de/0001274366pw/aerial-view-of-fatehpur-sikri-old-town-india-AAEF04929.jpg",
   },
-  
+
   {
     id: 15,
     name: "Humayun's Tomb",

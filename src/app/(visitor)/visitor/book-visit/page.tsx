@@ -325,7 +325,7 @@ export default function BookVisitPage() {
     } finally {
       setPaymentProcessing(false);
     }
-    
+
   };
 
   if (!siteSlug) {

@@ -22,7 +22,7 @@ export async function GET() {
       );
     }
 
-    const [sites, pendingUpdates] = await Promise.all([
+    const [sites, pendingUpdates, adjustments] = await Promise.all([
       prisma.heritageSite.findMany({
         where: { isActive: true },
         select: {
@@ -32,6 +32,8 @@ export async function GET() {
           maxCapacity: true,
           crowdState: {
             select: {
+              qrOccupancy: true,
+              manualOccupancy: true,
               currentOccupancy: true,
               lastUpdatedAt: true,
               source: true,
@@ -44,14 +46,44 @@ export async function GET() {
       prisma.crowdUpdate.count({
         where: { status: "PENDING" },
       }),
+
+      prisma.crowdAdjustment.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: {
+          id: true,
+          change: true,
+          manualOccupancyAfter: true,
+          totalOccupancyAfter: true,
+          createdAt: true,
+          site: {
+            select: {
+              name: true,
+              city: true,
+            },
+          },
+          staff: {
+            select: {
+              name: true,
+              loginId: true,
+            },
+          },
+        },
+      }),
     ]);
 
     const crowdData = sites.map((site) => {
-      const occupancy = site.crowdState?.currentOccupancy ?? null;
+      const state = site.crowdState;
+
+      const occupancy = state?.currentOccupancy ?? null;
+      const qrOccupancy = state?.qrOccupancy ?? null;
+      const manualOccupancy = state?.manualOccupancy ?? null;
 
       const occupancyPercent =
         occupancy !== null && site.maxCapacity > 0
-          ? Number(((occupancy / site.maxCapacity) * 100).toFixed(1))
+          ? Number(
+              ((occupancy / site.maxCapacity) * 100).toFixed(1)
+            )
           : null;
 
       let level: string | null = null;
@@ -74,16 +106,34 @@ export async function GET() {
         city: site.city,
         capacity: site.maxCapacity,
         currentOccupancy: occupancy,
+        qrOccupancy,
+        manualOccupancy,
         occupancyPercent,
         level,
-        lastUpdatedAt: site.crowdState?.lastUpdatedAt ?? null,
-        source: site.crowdState?.source ?? null,
+        lastUpdatedAt: state?.lastUpdatedAt ?? null,
+        source: state?.source ?? null,
       };
     });
+
+    const adjustmentHistory = adjustments.map((adjustment) => ({
+      id: adjustment.id,
+      change: adjustment.change,
+      manualOccupancyAfter: adjustment.manualOccupancyAfter,
+      totalOccupancyAfter: adjustment.totalOccupancyAfter,
+      createdAt: adjustment.createdAt,
+      site: adjustment.site,
+      staff: {
+        name:
+          adjustment.staff.name ||
+          adjustment.staff.loginId ||
+          "Staff",
+      },
+    }));
 
     return NextResponse.json({
       sites: crowdData,
       pendingUpdates,
+      adjustments: adjustmentHistory,
     });
   } catch (error) {
     console.error("Admin crowd monitoring error:", error);

@@ -46,7 +46,7 @@ const destinations = [
     image: place?.image ?? "",
   };
 });
-  
+
 const popularPlaces = [
   "Taj Mahal",
   "Hawa Mahal",
@@ -153,7 +153,7 @@ export default function VisitorDashboardPage() {
               </span>
             </div>
           </div>
-          
+
           {/* Popular Destinations Carousel */}
           <section className="mb-12">
             <div className="mb-5">

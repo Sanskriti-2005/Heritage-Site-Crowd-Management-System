@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -6,66 +7,6 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-
-// ───────────── Enums ─────────────
-
-enum Role {
-  VISITOR
-  ADMIN
-  STAFF
-}
-
-enum SiteCategory {
-  MONUMENT
-  FORT
-  MUSEUM
-  PALACE
-  TEMPLE
-  OTHER
-}
-
-enum BookingStatus {
-  PENDING
-  CONFIRMED
-  CANCELLED
-  COMPLETED
-  EXPIRED
-}
-
-enum PaymentStatus {
-  PENDING
-  PAID
-  FAILED
-  REFUNDED
-}
-
-enum TicketStatus {
-  VALID
-  USED
-  CANCELLED
-  EXPIRED
-}
-
-enum EntryType {
-  ENTRY
-  EXIT
-}
-
-enum CrowdLevel {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
-
-enum NotificationType {
-  BOOKING
-  CAPACITY_ALERT
-  ANNOUNCEMENT
-  SYSTEM
-}
-
-// ───────────── Models ─────────────
 
 model User {
   id                    String           @id @default(cuid())
@@ -89,6 +30,7 @@ model User {
   crowdUpdatesSubmitted CrowdUpdate[]    @relation("CrowdUpdateSubmitter")
   crowdUpdatesReviewed  CrowdUpdate[]    @relation("CrowdUpdateReviewer")
   crowdStatesUpdated    SiteCrowdState[] @relation("CrowdStateUpdater")
+  crowdAdjustmentsMade  CrowdAdjustment[] @relation("CrowdAdjustmentStaff")
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 
@@ -111,10 +53,10 @@ model HeritageSite {
   longitude        Float
   coverImage       String?
   images           String[]
-  openingTime      String // "09:00"
-  closingTime      String // "17:30"
-  closedDays       Int[] // 0 = Sunday ... 6 = Saturday
-  maxCapacity      Int // max people allowed inside at once
+  openingTime      String
+  closingTime      String
+  closedDays       Int[]
+  maxCapacity      Int
   isActive         Boolean           @default(true)
   staff            User[]            @relation("SiteStaff")
   ticketCategories TicketCategory[]
@@ -128,6 +70,7 @@ model HeritageSite {
   notifications    Notification[]
   crowdState       SiteCrowdState?
   crowdUpdates     CrowdUpdate[]
+  crowdAdjustments CrowdAdjustment[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -151,7 +94,7 @@ model TicketCategory {
   id          String       @id @default(cuid())
   siteId      String
   site        HeritageSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  name        String // Adult, Child, Foreign Tourist...
+  name        String
   description String?
   price       Decimal      @db.Decimal(10, 2)
   currency    String       @default("INR")
@@ -168,8 +111,8 @@ model TimeSlot {
   siteId      String
   site        HeritageSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
   date        DateTime     @db.Date
-  startTime   String // "09:00"
-  endTime     String // "11:00"
+  startTime   String
+  endTime     String
   capacity    Int
   bookedCount Int          @default(0)
   isActive    Boolean      @default(true)
@@ -272,7 +215,7 @@ model CrowdPrediction {
   id                 String       @id @default(cuid())
   siteId             String
   site               HeritageSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  predictedFor       DateTime // start of the predicted hour
+  predictedFor       DateTime
   predictedOccupancy Int
   predictedLevel     CrowdLevel
   confidence         Float?
@@ -302,7 +245,7 @@ model Review {
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   siteId    String
   site      HeritageSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  rating    Int // 1 to 5, checked in validation
+  rating    Int
   comment   String?      @db.Text
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
@@ -311,22 +254,12 @@ model Review {
   @@index([siteId])
 }
 
-enum CrowdSource {
-  STAFF_MANUAL
-  ADMIN_MANUAL
-  QR_SCAN
-}
-
-enum CrowdUpdateStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
 model SiteCrowdState {
   id               String       @id @default(cuid())
   siteId           String       @unique
   site             HeritageSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  qrOccupancy      Int          @default(0)
+  manualOccupancy  Int          @default(0)
   currentOccupancy Int?
   lastUpdatedAt    DateTime?
   source           CrowdSource?
@@ -354,19 +287,101 @@ model CrowdUpdate {
   @@index([submittedById])
 }
 
+model CrowdAdjustment {
+  id                   String       @id @default(cuid())
+  siteId               String
+  staffId              String
+  change               Int
+  manualOccupancyAfter Int
+  totalOccupancyAfter  Int
+  createdAt            DateTime     @default(now())
+
+  site  HeritageSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  staff User         @relation("CrowdAdjustmentStaff", fields: [staffId], references: [id], onDelete: Restrict)
+
+  @@index([siteId, createdAt])
+  @@index([staffId, createdAt])
+}
+
 model Feedback {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   category  String
   rating    Int
   subject   String?
   message   String   @db.Text
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([userId, createdAt])
   @@index([category])
+}
+
+enum Role {
+  VISITOR
+  ADMIN
+  STAFF
+}
+
+enum SiteCategory {
+  MONUMENT
+  FORT
+  MUSEUM
+  PALACE
+  TEMPLE
+  OTHER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum TicketStatus {
+  VALID
+  USED
+  CANCELLED
+  EXPIRED
+}
+
+enum EntryType {
+  ENTRY
+  EXIT
+}
+
+enum CrowdLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum NotificationType {
+  BOOKING
+  CAPACITY_ALERT
+  ANNOUNCEMENT
+  SYSTEM
+}
+
+enum CrowdSource {
+  STAFF_MANUAL
+  ADMIN_MANUAL
+  QR_SCAN
+}
+
+enum CrowdUpdateStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }

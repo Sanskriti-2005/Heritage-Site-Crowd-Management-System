@@ -1,16 +1,14 @@
-# Heritage Site Crowd Management System
+﻿# HeritageFlow – Heritage Site Crowd Management System
 
-A smart tourism platform that helps visitors discover heritage sites (monuments, forts, museums), book time slots, get QR tickets, and helps administrators and entry staff manage real-time crowd levels.
+A smart tourism platform that helps visitors discover heritage sites, book time slots, get QR tickets, and helps administrators and staff manage crowd levels.
 
 ## User Roles
-
-- **Visitor:** explore sites, book slots, get QR tickets, write reviews
-- **Admin:** manage sites, tickets, slots, staff, analytics and reports
-- **Staff:** scan QR tickets, verify bookings, record entry and exit
+- Visitor: Explore sites, book slots, get QR tickets, and write reviews.
+- Admin: Manage sites, tickets, slots, staff, analytics, and reports.
+- Staff: Scan QR tickets, verify bookings, and record entry and exit.
 
 ## Tech Stack
-
-- Next.js (App Router), React, TypeScript
+- Next.js, React, TypeScript
 - Tailwind CSS, shadcn/ui
 - PostgreSQL (Neon), Prisma ORM
 - Auth.js
@@ -18,57 +16,28 @@ A smart tourism platform that helps visitors discover heritage sites (monuments,
 
 ## Getting Started
 
-### 1. Clone and install
+1. Clone the repository:
+   `git clone https://github.com/gunjotkaur/Heritage-Site-Crowd-Management-System.git`
 
-```bash
-git clone <repository-url>
-cd heritage-crowd-system
-npm install
-```
+2. Install dependencies:
+   `npm install`
 
-### 2. Environment variables
+3. Configure your `.env` file using `.env.example` and your own database credentials.
 
-Copy `.env.example` to `.env` and fill in your own Neon connection strings.
+4. Set up the database:
+   `npx prisma migrate deploy`
+   `npx prisma generate`
 
-```bash
-cp .env.example .env
-```
-
-### 3. Set up the database
-
-```bash
-npx prisma migrate deploy
-npx prisma generate
-```
-
-### 4. Run the app
-
-```bash
-npm run dev
-```
+5. Start the application:
+   `npm run dev`
 
 Open http://localhost:3000
 
-## Useful Scripts
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Start development server |
-| `npm run build` | Build for production |
-| `npm run lint` | Check code quality |
-| `npx prisma studio` | View database in browser |
-
 ## Branch Strategy
-
-- `main`: stable code only
-- `gunjot-dev`, `sanskriti-dev`: personal working branches
-- Merge into `main` through Pull Requests after each module
-
-## Commit Message Style
-
-`feat:` new feature, `fix:` bug fix, `chore:` setup, `docs:` documentation
+- `main`: Stable production-ready code
+- `sanskriti`: Visitor dashboard development
+- `gunjot`: Admin dashboard and crowd-management development
 
 ## Team
-
 - Gunjot
 - Sanskriti
