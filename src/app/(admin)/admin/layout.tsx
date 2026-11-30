@@ -13,12 +13,18 @@ import {
   Menu,
   X,
   Landmark,
+  ClipboardList,
 } from "lucide-react";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const navigation = [
   { name: "Overview", href: "/admin", icon: LayoutDashboard },
+  {
+    name: "Recent Bookings",
+    href: "/admin/bookings",
+    icon: ClipboardList,
+  },
   { name: "Crowd Monitoring", href: "/admin/crowd", icon: Activity },
   { name: "Heritage Sites", href: "/admin/sites", icon: Landmark },
   { name: "Staff Management", href: "/admin/staff", icon: Users },
@@ -51,10 +57,12 @@ export default function AdminLayout({
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-purple-950">
             <Landmark size={23} />
           </div>
+
           <div>
             <h2 className="text-lg font-bold">HeritageFlow</h2>
             <p className="text-xs text-muted-foreground">Admin Portal</p>
           </div>
+
           <button
             className="ml-auto lg:hidden"
             onClick={() => setSidebarOpen(false)}
@@ -116,6 +124,7 @@ export default function AdminLayout({
             >
               <Menu size={22} />
             </button>
+
             <div>
               <h1 className="font-semibold">Admin Dashboard</h1>
               <p className="hidden text-xs text-muted-foreground sm:block">
