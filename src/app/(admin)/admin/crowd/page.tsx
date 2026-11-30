@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -8,10 +7,7 @@ import {
   RefreshCw,
   MapPin,
   Users,
-  Clock,
   AlertCircle,
-  CheckCircle,
-  XCircle,
   QrCode,
   UserRound,
   History,
@@ -33,22 +29,6 @@ type CrowdSite = {
   source: string | null;
 };
 
-type PendingUpdate = {
-  id: string;
-  reportedOccupancy: number;
-  reason: string | null;
-  submittedAt: string;
-  site: {
-    name: string;
-    city: string;
-    maxCapacity: number;
-  };
-  submittedBy: {
-    name: string | null;
-    loginId: string | null;
-  };
-};
-
 type Adjustment = {
   id: string;
   change: number;
@@ -66,7 +46,6 @@ type Adjustment = {
 
 type CrowdData = {
   sites: CrowdSite[];
-  pendingUpdates: number;
   adjustments: Adjustment[];
 };
 
@@ -80,38 +59,31 @@ const levelStyles: Record<string, string> = {
 export default function CrowdMonitoringPage() {
   const [data, setData] = useState<CrowdData>({
     sites: [],
-    pendingUpdates: 0,
     adjustments: [],
   });
 
-  const [updates, setUpdates] = useState<PendingUpdate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   const fetchCrowdData = useCallback(async () => {
     try {
+      setLoading(true);
       setError("");
 
-      const [crowdResponse, updatesResponse] = await Promise.all([
-        fetch("/api/admin/crowd", { cache: "no-store" }),
-        fetch("/api/admin/crowd/updates", { cache: "no-store" }),
-      ]);
+      const response = await fetch("/api/admin/crowd", {
+        cache: "no-store",
+      });
 
-      if (!crowdResponse.ok || !updatesResponse.ok) {
+      if (!response.ok) {
         throw new Error("Unable to fetch crowd information.");
       }
 
-      const crowdResult = await crowdResponse.json();
-      const updatesResult = await updatesResponse.json();
+      const result = await response.json();
 
       setData({
-        sites: crowdResult.sites ?? [],
-        pendingUpdates: crowdResult.pendingUpdates ?? 0,
-        adjustments: crowdResult.adjustments ?? [],
+        sites: result.sites ?? [],
+        adjustments: result.adjustments ?? [],
       });
-
-      setUpdates(updatesResult.updates ?? []);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong."
@@ -124,38 +96,6 @@ export default function CrowdMonitoringPage() {
   useEffect(() => {
     fetchCrowdData();
   }, [fetchCrowdData]);
-
-  async function reviewUpdate(
-    id: string,
-    action: "APPROVED" | "REJECTED"
-  ) {
-    try {
-      setError("");
-      setReviewingId(id);
-
-      const response = await fetch(`/api/admin/crowd/updates/${id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Unable to review this report.");
-      }
-
-      await fetchCrowdData();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
-      );
-    } finally {
-      setReviewingId(null);
-    }
-  }
 
   const initializedSites = data.sites.filter(
     (site) => site.currentOccupancy !== null
@@ -218,7 +158,7 @@ export default function CrowdMonitoringPage() {
 
           <button
             onClick={fetchCrowdData}
-            disabled={loading || reviewingId !== null}
+            disabled={loading}
             className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
           >
             <RefreshCw
@@ -554,111 +494,7 @@ export default function CrowdMonitoringPage() {
         )}
       </section>
 
-      {/* Existing pending staff reports */}
-      <section className="rounded-xl border border-border bg-card">
-        <div className="border-b border-border p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold">Pending Staff Reports</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Existing staff-submitted reports awaiting administrator review.
-              </p>
-            </div>
-
-            <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600">
-              {updates.length} Pending
-            </span>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="p-10 text-center text-sm text-muted-foreground">
-            Loading staff reports...
-          </div>
-        ) : updates.length === 0 ? (
-          <div className="p-10 text-center">
-            <CheckCircle className="mx-auto text-green-600" size={30} />
-            <p className="mt-3 font-medium">No pending reports</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              New staff reports will appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-border">
-            {updates.map((update) => (
-              <div
-                key={update.id}
-                className="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between"
-              >
-                <div className="space-y-2">
-                  <div>
-                    <h3 className="font-semibold">{update.site.name}</h3>
-                    <p className="text-xs text-muted-foreground">
-                      {update.site.city}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                    <p>
-                      <span className="text-muted-foreground">
-                        Reported occupancy:{" "}
-                      </span>
-                      <strong>
-                        {formatNumber(update.reportedOccupancy)}
-                      </strong>
-                    </p>
-
-                    <p>
-                      <span className="text-muted-foreground">
-                        Site capacity:{" "}
-                      </span>
-                      <strong>
-                        {formatNumber(update.site.maxCapacity)}
-                      </strong>
-                    </p>
-                  </div>
-
-                  <p className="text-xs text-muted-foreground">
-                    Submitted by:{" "}
-                    {update.submittedBy.name ||
-                      update.submittedBy.loginId ||
-                      "Staff"}
-                    {" · "}
-                    {formatDate(update.submittedAt)}
-                  </p>
-
-                  {update.reason && (
-                    <p className="text-sm text-muted-foreground">
-                      Reason: {update.reason}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 gap-3">
-                  <button
-                    onClick={() => reviewUpdate(update.id, "APPROVED")}
-                    disabled={reviewingId !== null}
-                    className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
-                  >
-                    <CheckCircle size={16} />
-                    {reviewingId === update.id ? "Processing..." : "Approve"}
-                  </button>
-
-                  <button
-                    onClick={() => reviewUpdate(update.id, "REJECTED")}
-                    disabled={reviewingId !== null}
-                    className="flex items-center justify-center gap-2 rounded-lg border border-red-500/30 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-500/10 disabled:opacity-50"
-                  >
-                    <XCircle size={16} />
-                    Reject
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
+      {/* Occupancy tracking information */}
       <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5">
         <div className="flex items-start gap-3">
           <AlertCircle className="mt-0.5 text-amber-600" size={21} />
@@ -667,7 +503,7 @@ export default function CrowdMonitoringPage() {
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Total occupancy combines visitors recorded through QR scans
               and the staff manual counter. Manual changes are recorded
-              separately in the adjustment history for administrator review.
+              separately in the adjustment history for administrator visibility.
             </p>
           </div>
         </div>

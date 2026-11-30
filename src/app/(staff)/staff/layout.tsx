@@ -7,7 +7,6 @@ import { signOut } from "next-auth/react";
 import {
   LayoutDashboard,
   ScanLine,
-  ClipboardList,
   LogOut,
   Menu,
   X,
@@ -26,11 +25,6 @@ const navigation = [
     name: "QR Scanner",
     href: "/staff/scan",
     icon: ScanLine,
-  },
-  {
-    name: "My Crowd Reports",
-    href: "/staff/reports",
-    icon: ClipboardList,
   },
 ];
 
@@ -155,4 +149,3 @@ export default function StaffLayout({
     </div>
   );
 }
-

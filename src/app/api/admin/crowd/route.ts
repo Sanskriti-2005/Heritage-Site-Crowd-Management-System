@@ -1,4 +1,5 @@
 
+
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -22,7 +23,7 @@ export async function GET() {
       );
     }
 
-    const [sites, pendingUpdates, adjustments] = await Promise.all([
+    const [sites, adjustments] = await Promise.all([
       prisma.heritageSite.findMany({
         where: { isActive: true },
         select: {
@@ -41,10 +42,6 @@ export async function GET() {
           },
         },
         orderBy: { name: "asc" },
-      }),
-
-      prisma.crowdUpdate.count({
-        where: { status: "PENDING" },
       }),
 
       prisma.crowdAdjustment.findMany({
@@ -132,7 +129,6 @@ export async function GET() {
 
     return NextResponse.json({
       sites: crowdData,
-      pendingUpdates,
       adjustments: adjustmentHistory,
     });
   } catch (error) {
