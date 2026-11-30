@@ -11,6 +11,7 @@ import {
   UserX,
   AlertCircle,
   CheckCircle,
+  Plus,
 } from "lucide-react";
 
 type StaffMember = {
@@ -35,6 +36,7 @@ export default function AdminStaffPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [creating, setCreating] = useState(false);
 
   const fetchStaffData = useCallback(async () => {
     try {
@@ -101,6 +103,63 @@ export default function AdminStaffPage() {
       setUpdatingId(null);
     }
   }
+
+  async function addStaff() {
+    try {
+      setCreating(true);
+      setError("");
+      setSuccess("");
+
+      const staffNumbers = staff
+        .map((member) => {
+          const match = member.loginId?.match(/^HF-STAFF-(\d+)$/);
+          return match ? Number(match[1]) : 1;
+        });
+
+      const nextNumber = Math.max(1, ...staffNumbers) + 1;
+      const number = String(nextNumber).padStart(3, "0");
+
+      const characters =
+        "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$!";
+      const randomValues = crypto.getRandomValues(new Uint32Array(16));
+      const password = Array.from(
+        randomValues,
+        (value) => characters[value % characters.length]
+      ).join("");
+
+      const response = await fetch("/api/admin/staff", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: `Heritage Staff ${String(nextNumber).padStart(2, "0")}`,
+          email: `staff${String(nextNumber).padStart(2, "0")}@heritageflow.com`,
+          loginId: `HF-STAFF-${number}`,
+          password,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to create staff account.");
+      }
+
+      setSuccess(
+        `Created ${result.staff.name}. Login ID: ${result.staff.loginId} | Initial password: ${password}`
+      );
+
+      await fetchStaffData();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setCreating(false);
+    }
+  }
+
 
   const activeCount = staff.filter((member) => member.isActive).length;
   const assignedCount = staff.filter(
@@ -183,11 +242,22 @@ export default function AdminStaffPage() {
       </section>
 
       <section className="rounded-xl border border-border bg-card">
-        <div className="border-b border-border p-5">
-          <h2 className="text-lg font-bold">Staff Members</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Assign sites and manage staff account status.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border p-5">
+          <div>
+            <h2 className="text-lg font-bold">Staff Members</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Assign sites and manage staff account status.
+            </p>
+          </div>
+
+          <button
+            onClick={addStaff}
+            disabled={creating}
+            className="flex items-center gap-2 rounded-lg bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+          >
+            <Plus size={17} />
+            {creating ? "Adding..." : "Add Staff"}
+          </button>
         </div>
 
         {loading ? (
