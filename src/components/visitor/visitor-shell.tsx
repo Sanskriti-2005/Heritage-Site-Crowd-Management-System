@@ -4,6 +4,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 import {
   LayoutDashboard,
@@ -110,6 +111,7 @@ function VisitorShellContent({
 
             <button
               type="button"
+              onClick={() => signOut({ callbackUrl: "/login" })}
               className={`flex w-full items-center gap-3 px-4 py-3 text-sm ${muted} hover:text-amber-500`}
             >
               <LogOut size={19} />
