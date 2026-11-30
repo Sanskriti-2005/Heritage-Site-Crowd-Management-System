@@ -113,10 +113,11 @@ export default function AdminStaffPage() {
       const staffNumbers = staff
         .map((member) => {
           const match = member.loginId?.match(/^HF-STAFF-(\d+)$/);
-          return match ? Number(match[1]) : 1;
+          return match ? Number(match[1]) : 0;
         });
 
-      const nextNumber = Math.max(1, ...staffNumbers) + 1;
+      const nextNumber = Math.max(0, ...staffNumbers) + 1;
+
       const number = String(nextNumber).padStart(3, "0");
 
       const characters =
@@ -159,7 +160,6 @@ export default function AdminStaffPage() {
       setCreating(false);
     }
   }
-
 
   const activeCount = staff.filter((member) => member.isActive).length;
   const assignedCount = staff.filter(
